@@ -213,10 +213,12 @@ function renderHome() {
     <section class="section"><h2>Sesi terakhir</h2><div class="card history">${hist}</div></section>
     <details class="card about"><summary>Tentang bank soal &amp; status verifikasi</summary><div class="in">
       <p>Bank soal digabung dari hasil lima kontributor (EFN, ADM, HMW, RLN, KRZ). Total ${BANK.length} soal valid (dihitung dalam akurasi), ditambah ${UNVALID.length} soal belum valid yang ditampilkan terpisah.</p>
-      <table class="source-table"><tr><th>Sumber</th><th>Soal</th><th>Irisan</th></tr>
-        <tr><td>EFN</td><td>84</td><td>Hasil dasar</td></tr><tr><td>ADM</td><td>84</td><td>Hasil dasar</td></tr><tr><td>RLN</td><td>84</td><td>Hasil dasar</td></tr>
-        <tr><td>HMW</td><td>84</td><td>EFN 73 · ADM 70 · RLN 73 · 1 soal baru</td></tr>
-        <tr><td>KRZ</td><td>101</td><td>EFN 83 · ADM 84 · RLN 84 · HMW 83 · 1 soal baru</td></tr></table>
+      <table class="source-table"><tr><th>Sumber</th><th>Soal</th><th>Soal yang sama dengan sumber lain</th></tr>
+        <tr><td>EFN</td><td>84</td><td>ADM 70 · RLN 71 · HMW 73 · KRZ 83 · 1 soal hanya di sini</td></tr>
+        <tr><td>ADM</td><td>84</td><td>EFN 70 · RLN 70 · HMW 70 · KRZ 84</td></tr>
+        <tr><td>RLN</td><td>84</td><td>EFN 71 · ADM 70 · HMW 73 · KRZ 84</td></tr>
+        <tr><td>HMW</td><td>84</td><td>EFN 73 · ADM 70 · RLN 73 · KRZ 83 · 1 soal hanya di sini</td></tr>
+        <tr><td>KRZ</td><td>101</td><td>EFN 83 · ADM 84 · RLN 84 · HMW 83 · 1 soal hanya di sini</td></tr></table>
       <div class="notice"><b>Terverifikasi</b>: kunci dari skor=1 dan cocok dengan dokumentasi resmi. <b>Dari hasil ujian</b>: kunci dari hasil ujian, belum ada referensi langsung. <b>Beda dengan dokumentasi</b>: hasil ujian berbeda dengan dokumentasi terkini. <b>Dari dokumentasi</b>: kunci dari dokumentasi karena tidak ada skor=1. <b>Belum terverifikasi</b>: kunci tidak bisa dipastikan, tidak dihitung di akurasi.</div>
       <p class="footer">Materi latihan pribadi berdasarkan workbook yang diberikan. Cloudera dan logo Cloudera adalah merek dagang Cloudera, Inc. Bukan produk ujian resmi Cloudera.</p>
     </div></details>`);
