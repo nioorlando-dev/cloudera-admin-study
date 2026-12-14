@@ -280,11 +280,16 @@ function loadActive() {
 function resumeBanner() {
   const a = loadActive(); if (!a) return '';
   const { d, questions, answers } = a, n = questions.length, done = Object.keys(answers).length;
-  let extra = '';
-  if (d.exam) { const left = Math.round((d.exam.deadline - Date.now()) / 1000); extra = left > 0 ? ` · sisa waktu <b id="resumeLeft" data-dl="${d.exam.deadline}">${fmtTime(left)}</b>` : ' · waktu ujian sudah habis'; }
-  return `<section class="card hero" style="margin-bottom:14px"><h2 style="margin:0 0 6px">Sesi belum selesai</h2>
-    <p>${esc(modeLabel(d.mode))} · di soal ${Math.min(d.idx + 1, n)} dari ${n} · ${done} dijawab${extra}${d.exam && d.exam.deadline - Date.now() > 0 ? '. Waktu ujian tetap berjalan selama kamu keluar.' : ''}</p>
-    <div class="row" style="margin-top:12px"><button class="btn btn-primary" data-action="resume">${d.exam && d.exam.deadline <= Date.now() ? 'Kumpulkan & lihat hasil' : 'Lanjutkan'}</button><button class="btn btn-ghost" data-action="discard">Buang sesi</button></div></section>`;
+  const left = d.exam ? Math.round((d.exam.deadline - Date.now()) / 1000) : 0;
+  const expired = !!d.exam && left <= 0, low = !!d.exam && left <= 300;
+  const timer = !d.exam ? '' : expired
+    ? '<div class="resume-timer"><b>Waktu habis</b><span>jawabanmu siap dikumpulkan</span></div>'
+    : `<div class="resume-timer"><b id="resumeLeft" data-dl="${d.exam.deadline}">${fmtTime(left)}</b><span>sisa waktu, tetap berjalan</span></div>`;
+  return `<section class="card resume-card${low ? ' low' : ''}" id="resumeCard">
+    <span class="resume-badge"><i class="dot"></i>${d.exam ? (expired ? 'Ujian berakhir' : 'Ujian sedang berjalan') : 'Sesi tertunda'}</span>
+    <div class="resume-main"><div><h2>Sesi belum selesai</h2>
+      <p>${esc(modeLabel(d.mode))} · di soal ${Math.min(d.idx + 1, n)} dari ${n} · ${done} dijawab</p></div>${timer}</div>
+    <div class="row"><button class="btn btn-primary btn-lg" data-action="resume">${expired ? 'Kumpulkan & lihat hasil' : 'Lanjutkan'}</button><button class="btn btn-ghost" data-action="discard">Buang sesi</button></div></section>`;
 }
 function resumeActive() {
   const a = loadActive();
@@ -630,7 +635,7 @@ document.addEventListener('keydown', e => {
 setInterval(() => {
   const el = document.getElementById('resumeLeft'); if (!el) return;
   const left = Math.round((+el.dataset.dl - Date.now()) / 1000);
-  if (left > 0) el.textContent = fmtTime(left); else if (view === 'home') renderHome();
+  if (left > 0) { el.textContent = fmtTime(left); const c = document.getElementById('resumeCard'); if (c) c.classList.toggle('low', left <= 300); } else if (view === 'home') renderHome();
 }, 1000);
 
 Store.onAuthChange = u => { renderUser(); if (u) enterApp(); else if (view !== 'auth') renderAuth('login'); };
