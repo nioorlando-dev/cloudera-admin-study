@@ -182,6 +182,7 @@ function renderHome() {
   }).join('') : '<div class="empty">Belum ada sesi.</div>';
   setView('home', `
     ${Store.mode === 'local' ? '<div class="banner">Mode lokal: progres hanya tersimpan di browser ini. Login belum dikonfigurasi (lihat SETUP.md).</div>' : ''}
+    ${resumeBanner()}
     <section class="card hero">
       <h1>${name ? `Halo, ${esc(name)}` : 'Cloudera Administrator Study'}</h1>
       <p>${sessions.length ? `Terakhir latihan ${fmtDate(sessions[0].t)}.` : 'Belum ada riwayat latihan.'}</p>
@@ -247,8 +248,61 @@ function topicCards() {
 }
 function modeLabel(m) { if (m === 'exam') return 'Simulasi ujian'; if (m && m.startsWith('topic:')) return 'Topik: ' + m.slice(6); return ({ focus: 'Latihan cepat', new: 'Soal baru', wrong: 'Ulang yang salah', all: 'Semua soal', migrated: 'Sesi lama' })[m] || 'Latihan'; }
 
+/* ---------- sesi tersimpan: lanjutkan setelah refresh ---------- */
+// Disimpan di localStorage per akun. Yang disimpan hanya id soal, urutan opsi (indeks), jawaban (indeks), dan status; teks soal tidak disimpan.
+const ACTIVE_MAX_AGE = 3 * 864e5;
+const activeKey = () => 'clouderaActive:' + ((Store.user && (Store.user.id || Store.user.name)) || 'local');
+function clearActive() { try { localStorage.removeItem(activeKey()); } catch (e) {} }
+function persistActive() {
+  if (!S || S.finished) return;
+  try {
+    const src = id => BANK.find(b => b.id === id);
+    const qs = S.questions.map(q => { const o = src(q.id).options; return { id: q.id, o: q.options.map(x => o.indexOf(x)) }; });
+    const answers = {};
+    for (const q of S.questions) { const o = src(q.id).options, a = S.answers[q.id]; if (a && a.length) answers[q.id] = a.map(x => o.indexOf(x)); }
+    localStorage.setItem(activeKey(), JSON.stringify({ v: 1, mode: S.mode, exam: S.exam, started: S.started, idx: S.idx, qs, answers, checked: S.checked, results: S.results }));
+  } catch (e) {}
+}
+function loadActive() {
+  try {
+    const d = JSON.parse(localStorage.getItem(activeKey()) || 'null');
+    if (!d || d.v !== 1 || !Array.isArray(d.qs) || !d.qs.length || Date.now() - d.started > ACTIVE_MAX_AGE) return null;
+    const questions = [], answers = {};
+    for (const r of d.qs) {
+      const src = BANK.find(b => b.id === r.id);
+      if (!src || r.o.length !== src.options.length || r.o.some(i => !(i >= 0 && i < src.options.length))) return null;   // bank berubah: sesi lama tidak valid
+      questions.push({ ...src, options: r.o.map(i => src.options[i]) });
+      if (d.answers && d.answers[r.id]) answers[r.id] = d.answers[r.id].map(i => src.options[i]).filter(x => x !== undefined);
+    }
+    return { d, questions, answers };
+  } catch (e) { return null; }
+}
+function resumeBanner() {
+  const a = loadActive(); if (!a) return '';
+  const { d, questions, answers } = a, n = questions.length, done = Object.keys(answers).length;
+  let extra = '';
+  if (d.exam) { const left = Math.round((d.exam.deadline - Date.now()) / 1000); extra = left > 0 ? ` · sisa waktu ${fmtTime(left)}` : ' · waktu ujian sudah habis'; }
+  return `<section class="card hero" style="margin-bottom:14px"><h2 style="margin:0 0 6px">Sesi belum selesai</h2>
+    <p>${esc(modeLabel(d.mode))} · di soal ${Math.min(d.idx + 1, n)} dari ${n} · ${done} dijawab${extra}${d.exam && d.exam.deadline - Date.now() > 0 ? '. Waktu ujian tetap berjalan selama kamu keluar.' : ''}</p>
+    <div class="row" style="margin-top:12px"><button class="btn btn-primary" data-action="resume">${d.exam && d.exam.deadline <= Date.now() ? 'Kumpulkan & lihat hasil' : 'Lanjutkan'}</button><button class="btn btn-ghost" data-action="discard">Buang sesi</button></div></section>`;
+}
+function resumeActive() {
+  const a = loadActive();
+  if (!a) { clearActive(); toast('Sesi tersimpan tidak bisa dilanjutkan (bank soal berubah atau sudah kedaluwarsa).'); return renderHome(); }
+  const { d, questions, answers } = a;
+  clearInterval(timerId);
+  S = { mode: d.mode, exam: d.exam, started: d.started, idx: Math.min(d.idx || 0, questions.length - 1), answers, checked: d.checked || {}, results: d.results || {}, finished: false, questions };
+  view = 'x'; renderSession();
+  if (S.exam) { timerId = setInterval(tick, 1000); tick(); }
+}
+function discardActive() {
+  if (!confirm('Buang sesi yang belum selesai? Soal yang sudah dicek tetap tercatat di progresmu, tetapi sesi ini tidak bisa dilanjutkan.')) return;
+  clearActive(); renderHome();
+}
+
 /* ---------- sesi ---------- */
 function startSession(mode, arg) {
+  if (loadActive() && !confirm('Ada sesi yang belum selesai. Memulai sesi baru akan menggantikannya. Lanjutkan?')) return;
   let pool, n, exam = null;
   if (mode === 'wrong') pool = GRADABLE.filter(q => progress.last[q.id] === false);
   else if (mode === 'new') pool = GRADABLE.filter(q => progress.attempts[q.id] === undefined);
@@ -317,6 +371,7 @@ function renderSession() {
     $('#nextBtn').textContent = S.idx === S.questions.length - 1 ? 'Selesai' : 'Lanjut';
   }
   renderGrid(); renderLive();
+  persistActive();
 }
 function pick(i) {
   const q = cur(); if (S.checked[q.id]) return;
@@ -398,6 +453,7 @@ async function finishSession() {
   if (S.exam) return confirmExam();
   const checked = Object.keys(S.checked).length;
   if (!checked && !confirm('Belum ada soal yang dicek. Keluar dari sesi?')) return;
+  clearActive();
   await saveSession();
   const g = Object.entries(S.results).filter(([, v]) => v === true || v === false);
   const c = g.filter(([, v]) => v).length, p = pct(c, g.length);
@@ -415,7 +471,7 @@ function confirmExam() {
 }
 async function submitExam() {
   if (!S || S.finished) return;
-  S.finished = true; clearInterval(timerId);
+  S.finished = true; clearInterval(timerId); clearActive();
   const used = Math.min(S.exam.secs, Math.round((Date.now() - S.started) / 1000));
   let answered = 0, correct = 0;
   const byTopic = {}, writes = [];
@@ -446,9 +502,9 @@ async function goHome() {
   closeMenu();
   if (view === 'session' && S && S.exam && !S.finished) {
     if (!confirm('Ujian sedang berlangsung. Keluar akan membatalkan ujian tanpa dinilai. Keluar?')) return;
-    S.finished = true; clearInterval(timerId); return renderHome();
+    S.finished = true; clearInterval(timerId); clearActive(); return renderHome();
   }
-  if (view === 'session' && S && !S.finished) await saveSession();
+  if (view === 'session' && S && !S.finished) { clearActive(); await saveSession(); }
   renderHome();
 }
 
@@ -515,6 +571,8 @@ document.addEventListener('click', async e => {
     case 'check': return checkAnswer();
     case 'next': return next();
     case 'prev': return prev();
+    case 'resume': return resumeActive();
+    case 'discard': return discardActive();
     case 'finish': return finishSession();
     case 'retry': return enterApp();
     case 'exam': {
