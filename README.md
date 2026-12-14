@@ -3,7 +3,7 @@
 Situs latihan soal ujian Cloudera Administrator. Statis (HTML/CSS/JS) + Supabase untuk login dan progres per akun.
 
 - **Setup login & hosting:** lihat [SETUP.md](SETUP.md)
-- **Bank soal:** `data/question-bank.js` (102 soal: 85 valid (kunci terbukti dari jawaban skor=1) + 17 belum valid (semua jawaban sumber bernilai 0; ditampilkan terpisah, tidak dihitung akurasi))
+- **Bank soal:** `data/question-bank.js` (103 soal: 92 valid (85 kunci terbukti dari jawaban skor=1, 7 dari bank tambahan, bertanda catatan) + 11 belum valid (ditampilkan terpisah, tidak dihitung akurasi))
 - **Audit validasi:** `data/validation-audit.json`
 - **Versi lama (v3, satu file):** `_backup/`
 
