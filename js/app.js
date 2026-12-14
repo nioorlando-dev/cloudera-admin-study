@@ -281,7 +281,7 @@ function resumeBanner() {
   const a = loadActive(); if (!a) return '';
   const { d, questions, answers } = a, n = questions.length, done = Object.keys(answers).length;
   let extra = '';
-  if (d.exam) { const left = Math.round((d.exam.deadline - Date.now()) / 1000); extra = left > 0 ? ` · sisa waktu ${fmtTime(left)}` : ' · waktu ujian sudah habis'; }
+  if (d.exam) { const left = Math.round((d.exam.deadline - Date.now()) / 1000); extra = left > 0 ? ` · sisa waktu <b id="resumeLeft" data-dl="${d.exam.deadline}">${fmtTime(left)}</b>` : ' · waktu ujian sudah habis'; }
   return `<section class="card hero" style="margin-bottom:14px"><h2 style="margin:0 0 6px">Sesi belum selesai</h2>
     <p>${esc(modeLabel(d.mode))} · di soal ${Math.min(d.idx + 1, n)} dari ${n} · ${done} dijawab${extra}${d.exam && d.exam.deadline - Date.now() > 0 ? '. Waktu ujian tetap berjalan selama kamu keluar.' : ''}</p>
     <div class="row" style="margin-top:12px"><button class="btn btn-primary" data-action="resume">${d.exam && d.exam.deadline <= Date.now() ? 'Kumpulkan & lihat hasil' : 'Lanjutkan'}</button><button class="btn btn-ghost" data-action="discard">Buang sesi</button></div></section>`;
@@ -501,8 +501,9 @@ async function submitExam() {
 async function goHome() {
   closeMenu();
   if (view === 'session' && S && S.exam && !S.finished) {
-    if (!confirm('Ujian sedang berlangsung. Keluar akan membatalkan ujian tanpa dinilai. Keluar?')) return;
-    S.finished = true; clearInterval(timerId); clearActive(); return renderHome();
+    persistActive(); clearInterval(timerId);
+    toast('Ujian disimpan. Lanjutkan dari dashboard; waktu tetap berjalan.');
+    return renderHome();
   }
   if (view === 'session' && S && !S.finished) { clearActive(); await saveSession(); }
   renderHome();
@@ -624,6 +625,13 @@ document.addEventListener('keydown', e => {
   else if (k === 'ArrowRight') { if (S.idx < S.questions.length - 1) { S.idx++; renderSession(); } }
   else if (k === 'ArrowLeft') prev();
 });
+
+// Sisa waktu di kartu "Sesi belum selesai" ikut berjalan; saat habis, kartu dirender ulang.
+setInterval(() => {
+  const el = document.getElementById('resumeLeft'); if (!el) return;
+  const left = Math.round((+el.dataset.dl - Date.now()) / 1000);
+  if (left > 0) el.textContent = fmtTime(left); else if (view === 'home') renderHome();
+}, 1000);
 
 Store.onAuthChange = u => { renderUser(); if (u) enterApp(); else if (view !== 'auth') renderAuth('login'); };
 Store.onRecovery = () => renderRecovery();
