@@ -212,13 +212,14 @@ function renderHome() {
     <section class="section"><h2>Latihan per topik</h2><div class="topics">${topicCards()}</div></section>
     <section class="section"><h2>Sesi terakhir</h2><div class="card history">${hist}</div></section>
     <details class="card about"><summary>Tentang bank soal &amp; status verifikasi</summary><div class="in">
-      <p>Bank soal digabung dari hasil lima kontributor (EFN, ADM, HMW, RLN, KRZ). Total ${BANK.length} soal valid (dihitung dalam akurasi), ditambah ${UNVALID.length} soal belum valid yang ditampilkan terpisah.</p>
+      <p>Bank soal digabung dari hasil enam kontributor (EFN, ADM, HMW, RLN, KRZ, ARS). Total ${BANK.length} soal valid (dihitung dalam akurasi), ditambah ${UNVALID.length} soal belum valid yang ditampilkan terpisah.</p>
       <table class="source-table"><tr><th>Sumber</th><th>Soal</th><th>Soal yang sama dengan sumber lain</th></tr>
-        <tr><td>EFN</td><td>84</td><td>ADM 70 · RLN 71 · HMW 73 · KRZ 83 · 1 soal hanya di sini</td></tr>
-        <tr><td>ADM</td><td>84</td><td>EFN 70 · RLN 70 · HMW 70 · KRZ 84</td></tr>
-        <tr><td>RLN</td><td>84</td><td>EFN 71 · ADM 70 · HMW 73 · KRZ 84</td></tr>
-        <tr><td>HMW</td><td>84</td><td>EFN 73 · ADM 70 · RLN 73 · KRZ 83 · 1 soal hanya di sini</td></tr>
-        <tr><td>KRZ</td><td>101 (bank gabungan)</td><td>EFN 83 · ADM 84 · RLN 84 · HMW 83 · 1 soal hanya di sini</td></tr></table>
+        <tr><td>EFN</td><td>84</td><td>ADM 70 · RLN 71 · HMW 73 · KRZ 83 · ARS 69 · 1 soal hanya di sini</td></tr>
+        <tr><td>ADM</td><td>84</td><td>EFN 70 · RLN 70 · HMW 70 · KRZ 84 · ARS 71</td></tr>
+        <tr><td>RLN</td><td>84</td><td>EFN 71 · ADM 70 · HMW 73 · KRZ 84 · ARS 71</td></tr>
+        <tr><td>HMW</td><td>84</td><td>EFN 73 · ADM 70 · RLN 73 · KRZ 83 · ARS 73</td></tr>
+        <tr><td>KRZ</td><td>101 (bank gabungan)</td><td>EFN 83 · ADM 84 · RLN 84 · HMW 83 · ARS 83 · 1 soal hanya di sini</td></tr>
+        <tr><td>ARS</td><td>84</td><td>EFN 69 · ADM 71 · RLN 71 · HMW 73 · KRZ 83</td></tr></table>
       <div class="notice"><b>Terverifikasi</b>: kunci dari skor=1 dan cocok dengan dokumentasi resmi. <b>Dari hasil ujian</b>: kunci dari hasil ujian, belum ada referensi langsung. <b>Beda dengan dokumentasi</b>: hasil ujian berbeda dengan dokumentasi terkini. <b>Dari dokumentasi</b>: kunci dari dokumentasi karena tidak ada skor=1. <b>Belum terverifikasi</b>: kunci tidak bisa dipastikan, tidak dihitung di akurasi.</div>
       <p class="footer">Materi latihan pribadi berdasarkan workbook yang diberikan. Cloudera dan logo Cloudera adalah merek dagang Cloudera, Inc. Bukan produk ujian resmi Cloudera.</p>
     </div></details>`);
@@ -340,9 +341,9 @@ function checkAnswer() {
   } else S.results[q.id] = null;
   renderSession();
 }
-const SRC_CODE = { E: 'EFN', A: 'ADM', H: 'HMW', R: 'RLN', K: 'KRZ' }, SRC_ORDER = ['EFN', 'ADM', 'HMW', 'RLN', 'KRZ'];
+const SRC_CODE = { ef: 'EFN', ad: 'ADM', he: 'HMW', ru: 'RLN', kh: 'KRZ', ar: 'ARS' }, SRC_ORDER = ['EFN', 'ADM', 'HMW', 'RLN', 'KRZ', 'ARS'];
 function srcCodes(q) {
-  const set = new Set((q.observed || []).map(o => String(o.source || '?').trim().charAt(0).toUpperCase()).map(c => SRC_CODE[c] || c));
+  const set = new Set((q.observed || []).map(o => String(o.source || '?').trim().slice(0, 2).toLowerCase()).map(c => SRC_CODE[c] || c.toUpperCase()));
   return [...set].sort((a, b) => (SRC_ORDER.indexOf(a) + 99) % 99 - (SRC_ORDER.indexOf(b) + 99) % 99 || a.localeCompare(b));
 }
 function feedbackHtml(q) {
