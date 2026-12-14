@@ -282,7 +282,7 @@ function renderSession() {
   if (view !== 'session') {
     setView('session', `<div class="session-head"><div class="grow"><div class="title"><b id="sTitle"></b><span id="sCount"></span></div><div class="progress"><span id="sBar"></span></div></div><button class="btn btn-ghost" id="finBtn" data-action="finish">Selesai</button></div>
     <div class="layout"><div class="card question-card"><div class="meta" id="meta"></div><div class="qtext" id="qtext"></div><div class="helper" id="helper"></div><div class="options" id="options" role="group"></div><div id="feedback" aria-live="polite"></div>
-      <div class="actions"><div class="kbd"><kbd>A</kbd>–<kbd>E</kbd> pilih · <kbd>Enter</kbd> ${S.exam && !S.exam.learn ? 'lanjut · <kbd>F</kbd> tandai' : S.exam ? 'cek/lanjut · <kbd>F</kbd> tandai' : 'cek/lanjut'} · <kbd>←</kbd><kbd>→</kbd> pindah</div>
+      <div class="actions"><div class="kbd"><kbd>A</kbd>–<kbd>${String.fromCharCode(64 + Math.max(2, (cur().options || []).length))}</kbd> pilih · <kbd>Enter</kbd> ${S.exam && !S.exam.learn ? 'lanjut · <kbd>T</kbd> tandai' : S.exam ? 'cek/lanjut · <kbd>T</kbd> tandai' : 'cek/lanjut'} · <kbd>←</kbd><kbd>→</kbd> pindah</div>
       <div class="right"><button class="btn" data-action="prev">Sebelumnya</button> <button class="btn hidden" id="flagBtn" data-action="flag">Tandai</button> <button class="btn btn-primary" id="checkBtn" data-action="check">Cek jawaban</button><button class="btn btn-primary hidden" id="nextBtn" data-action="next">Lanjut</button></div></div></div>
     <aside class="side"><div class="card"><h3>${S.exam ? 'Ujian' : 'Sesi ini'}</h3><div class="live">${S.exam
       ? '<div class="mini wide"><b id="timer" class="timer">—</b><span>sisa waktu</span></div><div class="mini"><b id="xA">0</b><span>terjawab</span></div><div class="mini"><b id="xF">0</b><span>ditandai</span></div>'
@@ -558,7 +558,7 @@ document.addEventListener('keydown', e => {
   if (view !== 'session' || !S || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   const q = cur(), done = !!S.checked[q.id], k = e.key;
-  if (S.exam && (k === 'f' || k === 'F')) { S.exam.flags[q.id] = !S.exam.flags[q.id]; renderSession(); return; }
+  if (S.exam && (k === 't' || k === 'T')) { S.exam.flags[q.id] = !S.exam.flags[q.id]; renderSession(); return; }
   if (S.finished) return;
   if (/^[a-hA-H]$/.test(k)) { pick(k.toUpperCase().charCodeAt(0) - 65); e.preventDefault(); }
   else if (/^[1-8]$/.test(k)) { pick(+k - 1); e.preventDefault(); }
